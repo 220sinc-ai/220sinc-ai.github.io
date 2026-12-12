@@ -1,0 +1,81 @@
+﻿<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PDA Phone Preview</title>
+  <style>
+    :root { --w: 390px; --h: 780px; }
+    html, body { margin: 0; min-height: 100%; background: #161616; color: #cfcfcf; font-family: Consolas, monospace; }
+    body { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 14px; box-sizing: border-box; }
+    .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; font-size: 12px; }
+    .bar button, .bar select { font: inherit; font-size: 12px; padding: 6px 10px; background: #242424; color: #e6e6e6; border: 1px solid #444; border-radius: 4px; cursor: pointer; }
+    .bar button:hover { background: #333; }
+    .bar .muted { color: #8a8a8a; }
+    .phone {
+      width: var(--w);
+      height: var(--h);
+      border: 10px solid #0f0f0f;
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,.6);
+      background: #000;
+      position: relative;
+      flex: 0 0 auto;
+    }
+    .phone iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background: #000;
+    }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <span class="muted">Телефонный превью (iframe, <code>?phone=1&nosw=1</code>)</span>
+    <button id="reload" type="button">Перезагрузить</button>
+    <button id="rotate" type="button">Повернуть</button>
+    <select id="size">
+      <option value="390x780" selected>390×780 (портрет)</option>
+      <option value="360x740">360×740</option>
+      <option value="412x915">412×915</option>
+      <option value="780x390">780×390 (ландшафт)</option>
+    </select>
+    <span class="muted" id="info"></span>
+  </div>
+  <div class="phone" id="phone">
+    <iframe id="frame" src="http://127.0.0.1:8123/index.html?phone=1&nosw=1&fresh=620"></iframe>
+  </div>
+  <script>
+    const frame = document.getElementById('frame');
+    const phone = document.getElementById('phone');
+    const size = document.getElementById('size');
+    const info = document.getElementById('info');
+    function applySize(v) {
+      const [w,h] = v.split('x').map(Number);
+      document.documentElement.style.setProperty('--w', w + 'px');
+      document.documentElement.style.setProperty('--h', h + 'px');
+      info.textContent = w + '×' + h;
+    }
+    function reload() {
+      const url = new URL(frame.src);
+      url.searchParams.set('fresh', String(Date.now()));
+      url.searchParams.set('nosw', '1');
+      url.searchParams.set('phone', '1');
+      frame.src = url.toString();
+    }
+    document.getElementById('reload').addEventListener('click', reload);
+    document.getElementById('rotate').addEventListener('click', () => {
+      const w = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--w'), 10);
+      const h = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--h'), 10);
+      const next = h + 'x' + w;
+      applySize(next);
+      for (const opt of size.options) opt.selected = opt.value === next;
+    });
+    size.addEventListener('change', () => applySize(size.value));
+    applySize(size.value);
+  </script>
+</body>
+</html>
